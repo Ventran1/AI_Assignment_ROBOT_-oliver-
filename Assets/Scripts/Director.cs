@@ -44,7 +44,6 @@ public class Director : MonoBehaviour
                 NextEnemy = 0;
             }
         }
-        //
         if (birdController.BirdCount < MaxBoids)
         {
             NextBoid += Time.deltaTime;
