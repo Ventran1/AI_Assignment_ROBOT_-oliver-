@@ -12,6 +12,7 @@ public class EnemyBehavior : MonoBehaviour
 {
     EnemyController controller;
     BreadthFristSearchNode bfs;
+    MapGrid map_grid;
 
     private bool aggro;
     [SerializeField] private float aggro_range = 10.0f;
@@ -75,12 +76,12 @@ public class EnemyBehavior : MonoBehaviour
         }
     }
 
-    public void MoveNorth() // The most basic way to move the controller (used only for testing)
+   /* public void MoveNorth()  The most basic way to move the controller (used only for testing)
     {
         Vector2Int myCurrent = controller.GetPosition(transform.position);
         Vector2Int moveForward = myCurrent += new Vector2Int(0, 1);
         if (controller.CanStep(myCurrent, moveForward)) controller.AppendMoveBuffer(moveForward);
-    }
+    }*/
 
 
     public List<Vector2Int> GetPath(Vector3 aGoal)
@@ -142,8 +143,16 @@ public class EnemyBehavior : MonoBehaviour
         // Remember! The shoot buffer is not part of the grid positions,
         // It only lives in world position.
 
+        BreadthFristSearchNode startt = new();
+        BreadthFristSearchNode endd = new();
+
+        startt.grid_pos = current;
+        endd.player_pos = controller.GetPosition(ThirdPersonMovement.playerPosition);
+
+        List<Vector3> pathh = bfs.BFS(startt, endd);
+
         controller.shootBuffer.Add(ThirdPersonMovement.playerPosition + new Vector3(0, -1, 0));
-        bfs.BFS(transform.position, ThirdPersonMovement.playerPosition,current);
+        controller.moveBuffer.Add(bfs.BFS(startt, endd);
 
         return path;
     }
