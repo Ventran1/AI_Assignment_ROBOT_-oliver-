@@ -1,11 +1,21 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
+using Unity.VisualScripting;
 using UnityEngine;
+using UnityEngine.Rendering;
+using static UnityEngine.RuleTile.TilingRuleOutput;
 
 [RequireComponent(typeof(EnemyController))]
 public class EnemyBehavior : MonoBehaviour
 {
     EnemyController controller;
+    BreadthFristSearchNode bfs;
+
+    private bool aggro;
+    [SerializeField] private float aggro_range = 10.0f;
+   
     private void Awake()
     {
         // controller has the animations + moving + shooting
@@ -15,6 +25,7 @@ public class EnemyBehavior : MonoBehaviour
     private void Start()
     {
         controller.InitializeController();
+        aggro = false;
 
         // imagine get path would be replaced with "GetDjikstraPath(player.transform.position);"
         List<Vector2Int> path = GetPath(new Vector3(14, 0, -14));
@@ -31,12 +42,36 @@ public class EnemyBehavior : MonoBehaviour
         // This is required to update the controller that moves the enemy and makes it shoot.
         controller.UpdateController();
 
-        //MoveNorth();
+        ShootPlayer();
+    }
 
-        // Maybe update your statemachine here? ;)
-        if (controller.moveBuffer.Count == 0)
+    private void ShootPlayer()
+    {
+        if (Vector3.Distance(transform.position, ThirdPersonMovement.playerPosition) <= aggro_range)
         {
-            controller.SetMoveBuffer(GetPath(new Vector3(14, 0, -14)));
+            aggro = true;
+        }
+        else
+        {
+            aggro = false;
+        }
+
+        if (aggro == true)
+        {
+            if (controller.moveBuffer.Count > 0) { controller.moveBuffer.Clear(); }
+
+
+            if (controller.shootBuffer.Count < 1)
+            {
+                controller.shootBuffer.Add(ThirdPersonMovement.playerPosition + new Vector3(0, -1, 0));
+            }
+        }
+        else
+        {
+            if (controller.moveBuffer.Count == 0)
+            {
+                controller.SetMoveBuffer(GetPath(new Vector3(14, 0, -14)));
+            }
         }
     }
 
@@ -47,19 +82,18 @@ public class EnemyBehavior : MonoBehaviour
         if (controller.CanStep(myCurrent, moveForward)) controller.AppendMoveBuffer(moveForward);
     }
 
+
     public List<Vector2Int> GetPath(Vector3 aGoal)
     {
         List<Vector2Int> path = new List<Vector2Int>();
+        
 
         // In the beginning for your djikstra you might want a start and goal position in gridspace!
         // GetPosition will return a world pos converted to gridspace
         // (it will always return the closest tile to the position you gave)
 
         Vector2Int start = controller.GetPosition(transform.position);
-
-
         Vector2Int goal = controller.GetPosition(aGoal);
-
 
         // you can check if a point is even walkable
         if (!controller.IsWalkable(start) || !controller.IsWalkable(goal))
@@ -71,8 +105,9 @@ public class EnemyBehavior : MonoBehaviour
         List<Vector2Int> neighbors = controller.GetNeighbors(start);
 
         // This current acts as a marker for where i currently am in the algorithm
+        
         Vector2Int current = start;
-
+        
         for (int i = 0; i < neighbors.Count; i++)
         {
             // can step will see if you can actually walk to this tile FROM x to y
@@ -106,10 +141,9 @@ public class EnemyBehavior : MonoBehaviour
 
         // Remember! The shoot buffer is not part of the grid positions,
         // It only lives in world position.
-        controller.AddShootBuffer(transform.position + new Vector3(10, 0, 0));
-        controller.AddShootBuffer(transform.position + new Vector3(-10, 0, 0));
-        controller.AddShootBuffer(transform.position + new Vector3(0, 0, 10));
-        controller.AddShootBuffer(transform.position + new Vector3(0, 0, -10));
+
+        controller.shootBuffer.Add(ThirdPersonMovement.playerPosition + new Vector3(0, -1, 0));
+        bfs.BFS(transform.position, ThirdPersonMovement.playerPosition,current);
 
         return path;
     }

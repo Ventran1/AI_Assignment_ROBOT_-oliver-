@@ -13,6 +13,7 @@ public class GridTile
 
 public class MapGrid : MonoBehaviour
 {
+
     #region Singleton
     public static MapGrid Instance;
     private void Awake()
@@ -22,7 +23,7 @@ public class MapGrid : MonoBehaviour
     #endregion
 
     public static float MapGridMaxDist;
-    [SerializeField] int CellSize;
+    [SerializeField] public int CellSize;
     public float GetCellSize => CellSize;
     Dictionary<Vector2Int, GridTile> tiles = new();
 
@@ -51,6 +52,7 @@ public class MapGrid : MonoBehaviour
             Vector3 dividedPosition = t.position / CellSize;
 
             tiles.Add(new Vector2Int((int)dividedPosition.x, (int)dividedPosition.z), new GridTile(t.gameObject));
+
         }
     }
 
